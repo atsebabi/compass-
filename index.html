@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compass — AI Benefits Navigator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0a0a; --surface: #141414; --surface2: #1a1a1a;
+  --border: #2a2a2a; --text: #e5e5e5; --muted: #737373;
+  --amber: #f59e0b; --amber-dim: #92610a; --green: #22c55e;
+  --red: #ef4444; --terminal-bg: #0d1117;
+}
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+.container { max-width: 1400px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; min-height: calc(100vh - 60px); }
+@media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+/* Header */
+.header { grid-column: 1 / -1; text-align: center; padding: 16px 0 8px; }
+.header h1 { font-size: 2rem; font-weight: 700; }
+.header h1 span { color: var(--amber); }
+.header .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+.header .tagline { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+
+/* Left Column */
+.left { display: flex; flex-direction: column; gap: 20px; }
+textarea {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px; color: var(--text); font-family: 'Inter', sans-serif;
+  font-size: 0.95rem; resize: vertical; min-height: 100px; outline: none;
+}
+textarea:focus { border-color: var(--amber); }
+textarea::placeholder { color: var(--muted); }
+.btn-row { display: flex; gap: 10px; }
+.btn {
+  padding: 12px 20px; border-radius: 8px; font-size: 0.95rem; font-weight: 600;
+  cursor: pointer; border: none; transition: opacity 0.15s;
+}
+.btn:hover { opacity: 0.85; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--amber); color: #000; flex: 1; }
+.btn-secondary { background: transparent; color: var(--amber); border: 1px solid var(--amber); white-space: nowrap; }
+.btn-small { padding: 8px 14px; font-size: 0.8rem; }
+
+/* Summary */
+.summary-bar {
+  background: var(--surface); border: 1px solid var(--amber-dim); border-radius: 8px;
+  padding: 16px 20px; display: none;
+}
+.summary-bar.visible { display: block; animation: fadeIn 0.4s; }
+.summary-text { font-size: 1.3rem; font-weight: 700; color: var(--amber); }
+
+/* Cards */
+.cards { display: flex; flex-direction: column; gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 18px; opacity: 0; animation: fadeIn 0.4s forwards;
+}
+.card-top { display: flex; justify-content: space-between; align-items: center; }
+.card-name { font-weight: 600; font-size: 1.05rem; }
+.card-badge { background: #16a34a22; color: var(--green); font-size: 0.75rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; margin-left: 10px; }
+.card-amount { font-size: 1.4rem; font-weight: 700; color: var(--amber); }
+.card-desc { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+.card-docs { margin-top: 10px; }
+.card-docs summary { color: var(--muted); font-size: 0.8rem; cursor: pointer; }
+.card-docs ul { margin: 6px 0 0 18px; color: var(--muted); font-size: 0.8rem; }
+.card-docs li { margin: 3px 0; }
+.card-actions { margin-top: 12px; display: flex; gap: 8px; }
+
+/* Total + Next Steps */
+.total-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px; display: none; }
+.total-box.visible { display: block; animation: fadeIn 0.4s; }
+.total-amount { font-size: 1.5rem; font-weight: 700; color: var(--amber); }
+.next-steps { margin-top: 14px; }
+.next-steps h4 { font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; }
+.next-steps ol { margin-left: 18px; font-size: 0.85rem; color: var(--text); }
+.next-steps li { margin: 5px 0; }
+
+/* Right Column — Terminal */
+.right { display: flex; flex-direction: column; }
+.terminal-header {
+  display: flex; align-items: center; gap: 8px; padding: 10px 0; font-weight: 600; font-size: 0.95rem;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+.dot.active { animation: pulse 1s infinite; }
+.dot.done { background: var(--amber); animation: none; }
+.terminal {
+  background: var(--terminal-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 16px; flex: 1; min-height: 400px; overflow-y: auto; font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem; line-height: 1.7; position: relative;
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.01) 2px, rgba(255,255,255,0.01) 4px);
+}
+.trace-line { color: var(--green); }
+.trace-line .ts { color: var(--muted); margin-right: 6px; }
+.trace-complete { color: var(--amber); margin-top: 10px; }
+.cursor { display: inline-block; width: 8px; height: 15px; background: var(--green); animation: blink 0.8s step-end infinite; vertical-align: middle; }
+.cursor.off { display: none; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 100;
+  display: none; justify-content: center; align-items: center; padding: 20px;
+}
+.modal-overlay.open { display: flex; animation: fadeIn 0.2s; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  max-width: 620px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 28px;
+}
+.modal-close { float: right; background: none; border: none; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+.modal-close:hover { color: var(--text); }
+.modal h2 { font-size: 1.2rem; margin-bottom: 4px; }
+.modal .modal-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+.progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 18px; }
+.progress-fill { height: 100%; background: var(--amber); border-radius: 3px; transition: width 0.4s; }
+.flag-banner { background: #f59e0b18; border: 1px solid var(--amber-dim); border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.85rem; color: var(--amber); }
+.fields-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+.fields-table td { padding: 7px 10px; font-size: 0.83rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.fields-table td:first-child { color: var(--muted); width: 40%; white-space: nowrap; }
+.field-complete { color: var(--text); }
+.field-needed { color: var(--amber); }
+.docs-section h4 { font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; }
+.docs-section li { font-size: 0.83rem; margin: 5px 0; list-style: none; }
+.docs-section li::before { content: "☐ "; color: var(--muted); }
+.modal-footer { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
+.modal-footer .note { font-size: 0.75rem; color: var(--muted); margin-left: auto; }
+
+/* Error */
+.error-msg { background: #ef444418; border: 1px solid var(--red); border-radius: 8px; padding: 14px; color: var(--red); font-size: 0.9rem; display: none; }
+.error-msg.visible { display: block; }
+
+/* Footer */
+.footer { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: 0.75rem; padding: 16px 0; }
+
+/* Animations */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1><span>&#129517; Compass</span></h1>
+    <div class="subtitle">AI Benefits Navigator</div>
+    <div class="tagline">Describe your situation. We'll find every dollar you're owed.</div>
+  </div>
+
+  <!-- Left Column -->
+  <div class="left">
+    <textarea id="input" rows="4" placeholder="Describe your situation in plain language — your age, family, income, and what's changed recently..."></textarea>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="submitBtn" onclick="runAgent()">Find My Benefits</button>
+      <button class="btn btn-secondary" id="demoBtn" onclick="runDemo()">Try Demo</button>
+    </div>
+    <div class="error-msg" id="errorMsg">
+      Unable to reach the agent. <button class="btn btn-secondary btn-small" onclick="loadMockData()" style="margin-left:10px;">Load Demo Results</button>
+    </div>
+    <div class="summary-bar" id="summaryBar"><span class="summary-text" id="summaryText"></span></div>
+    <div class="cards" id="cards"></div>
+    <div class="total-box" id="totalBox">
+      <div class="total-amount" id="totalAmount"></div>
+      <div class="next-steps" id="nextSteps"></div>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="right">
+    <div class="terminal-header">
+      <div class="dot" id="dot"></div> Agent Reasoning
+    </div>
+    <div class="terminal" id="terminal">
+      <span class="cursor" id="cursor"></span>
+    </div>
+  </div>
+
+  <div class="footer">Built with NVIDIA Nemotron Nano-9b + Super-120b · LangGraph · Tavily · Vercel</div>
+</div>
+
+<!-- Application Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const API_URL = 'http://localhost:8000';
+const DEMO_INPUT = "I'm a 34-year-old single mom in San Jose with 2 kids ages 4 and 7. I just lost my warehouse job. My only income is $800/month from gig work.";
+
+let state = { isLoading: false, traceLines: [], eligibilityPacket: null, applicationDrafts: null, startTime: 0 };
+
+function resetUI() {
+  state = { isLoading: false, traceLines: [], eligibilityPacket: null, applicationDrafts: null, startTime: 0 };
+  document.getElementById('cards').innerHTML = '';
+  document.getElementById('summaryBar').classList.remove('visible');
+  document.getElementById('totalBox').classList.remove('visible');
+  document.getElementById('errorMsg').classList.remove('visible');
+  document.getElementById('terminal').innerHTML = '<span class="cursor" id="cursor"></span>';
+  document.getElementById('dot').className = 'dot';
+}
+
+function setLoading(v) {
+  state.isLoading = v;
+  document.getElementById('submitBtn').disabled = v;
+  document.getElementById('demoBtn').disabled = v;
+  document.getElementById('submitBtn').textContent = v ? 'Agent is working...' : 'Find My Benefits';
+  document.getElementById('dot').className = v ? 'dot active' : 'dot';
+  document.getElementById('cursor').className = v ? 'cursor' : 'cursor off';
+}
+
+function elapsed() {
+  return ((Date.now() - state.startTime) / 1000).toFixed(1);
+}
+
+async function typeText(container, text) {
+  for (let i = 0; i < text.length; i++) {
+    container.textContent += text[i];
+    if (i % 2 === 0) await new Promise(r => setTimeout(r, 12));
+  }
+}
+
+async function addTrace(text) {
+  state.traceLines.push(text);
+  const terminal = document.getElementById('terminal');
+  const cursor = document.getElementById('cursor');
+  const line = document.createElement('div');
+  line.className = 'trace-line';
+  const ts = document.createElement('span');
+  ts.className = 'ts';
+  ts.textContent = `[${elapsed()}s]`;
+  line.appendChild(ts);
+  const span = document.createElement('span');
+  line.appendChild(span);
+  terminal.insertBefore(line, cursor);
+  await typeText(span, text);
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+function renderCards(packet, drafts) {
+  const programs = packet.programs || [];
+  const summary = packet.summary || `You qualify for ${programs.length} programs`;
+  document.getElementById('summaryText').textContent = summary;
+  document.getElementById('summaryBar').classList.add('visible');
+
+  const container = document.getElementById('cards');
+  container.innerHTML = '';
+  programs.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = `${i * 150}ms`;
+    const benefit = p.estimated_monthly_benefit || 0;
+    const benefitText = benefit > 0 ? `$${benefit}/mo` : '$0 premium';
+    const programId = p.program_id || p.name.toLowerCase().replace(/[^a-z]/g, '_').replace(/_+/g, '_');
+    const docs = p.required_documents || [];
+    const docsHtml = docs.length ? `<details class="card-docs"><summary>Documents needed (${docs.length})</summary><ul>${docs.map(d => `<li>${d}</li>`).join('')}</ul></details>` : '';
+    const hasDraft = drafts && (drafts[programId] || drafts[p.program_id]);
+    const draftBtn = hasDraft ? `<button class="btn btn-secondary btn-small" onclick="openModal('${programId}')">Prepare My Application</button>` : '';
+    const applyUrl = p.apply_url || '#';
+    card.innerHTML = `
+      <div class="card-top">
+        <div><span class="card-name">${p.name}</span><span class="card-badge">&#10003; Eligible</span></div>
+        <div class="card-amount">${benefitText}</div>
+      </div>
+      <div class="card-desc">${p.benefit_description || ''}</div>
+      ${docsHtml}
+      <div class="card-actions">
+        <a href="${applyUrl}" target="_blank" class="btn btn-primary btn-small">Apply Online &rarr;</a>
+        ${draftBtn}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  // Total + next steps
+  const total = packet.total_monthly_estimate || programs.reduce((s, p) => s + (p.estimated_monthly_benefit || 0), 0);
+  document.getElementById('totalAmount').textContent = `Total estimated support: $${total.toLocaleString()}/month`;
+  const steps = packet.immediate_next_steps || [];
+  if (steps.length) {
+    document.getElementById('nextSteps').innerHTML = `<h4>Immediate Next Steps</h4><ol>${steps.map(s => `<li>${s}</li>`).join('')}</ol>`;
+  }
+  document.getElementById('totalBox').classList.add('visible');
+}
+
+function openModal(programId) {
+  const drafts = state.applicationDrafts;
+  if (!drafts) return;
+  const draft = drafts[programId];
+  if (!draft) return;
+
+  const fields = draft.form_fields || {};
+  const flags = draft.special_flags || [];
+  const pct = draft.completion_percentage || 0;
+  const docs = []; // We'll get these from the eligibility packet
+  const packet = state.eligibilityPacket;
+  if (packet && packet.documents_master_list) {
+    docs.push(...packet.documents_master_list);
+  }
+
+  let flagsHtml = flags.map(f => `<div class="flag-banner">&#9873; ${f}</div>`).join('');
+
+  let fieldsHtml = '';
+  for (const [key, val] of Object.entries(fields)) {
+    if (key === 'household_members' && Array.isArray(val)) {
+      const members = val.map(m => `${m.name} (${m.relationship}, age ${m.age})`).join(', ');
+      fieldsHtml += `<tr><td>${formatKey(key)}</td><td class="field-complete">${members}</td></tr>`;
+    } else if (Array.isArray(val)) {
+      fieldsHtml += `<tr><td>${formatKey(key)}</td><td class="field-complete">${val.join(', ')}</td></tr>`;
+    } else {
+      const isNeeded = String(val).includes('needed') || String(val).includes('bring');
+      fieldsHtml += `<tr><td>${formatKey(key)}</td><td class="${isNeeded ? 'field-needed' : 'field-complete'}">${isNeeded ? '&#9998; ' : '&#10003; '}${val}</td></tr>`;
+    }
+  }
+
+  const docsHtml = docs.map(d => `<li>${d}</li>`).join('');
+
+  document.getElementById('modal').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <h2>${draft.program_name} — Pre-filled Application</h2>
+    <div class="modal-sub">${pct}% complete — filled from your situation</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    ${flagsHtml}
+    <table class="fields-table">${fieldsHtml}</table>
+    ${docs.length ? `<div class="docs-section"><h4>What to Bring</h4><ul>${docsHtml}</ul></div>` : ''}
+    <div class="modal-footer">
+      <a href="${draft.application_url || '#'}" target="_blank" class="btn btn-primary btn-small">Apply Online &rarr;</a>
+      <button class="btn btn-secondary btn-small" onclick="copyFields('${programId}')">Copy All Fields</button>
+      <span class="note">Compass pre-filled ${pct}% of this form</span>
+    </div>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+function copyFields(programId) {
+  const draft = state.applicationDrafts[programId];
+  if (!draft) return;
+  const lines = Object.entries(draft.form_fields).map(([k, v]) => {
+    if (Array.isArray(v)) {
+      if (typeof v[0] === 'object') return `${formatKey(k)}: ${v.map(m => `${m.name} (${m.relationship}, age ${m.age})`).join('; ')}`;
+      return `${formatKey(k)}: ${v.join(', ')}`;
+    }
+    return `${formatKey(k)}: ${v}`;
+  });
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy All Fields', 1500);
+  });
+}
+
+function formatKey(key) {
+  return key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+async function runAgent() {
+  const input = document.getElementById('input').value.trim();
+  if (!input) return;
+  resetUI();
+  setLoading(true);
+  state.startTime = Date.now();
+
+  try {
+    const res = await fetch(`${API_URL}/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ situation: input }),
+    });
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = JSON.parse(line.slice(6));
+
+        if (data.type === 'trace') {
+          await addTrace(data.text);
+        } else if (data.type === 'result') {
+          state.eligibilityPacket = data.packet;
+          renderCards(data.packet, state.applicationDrafts);
+        } else if (data.type === 'applications') {
+          state.applicationDrafts = data.drafts;
+          // Re-render cards to enable Prepare My Application buttons
+          if (state.eligibilityPacket) renderCards(state.eligibilityPacket, data.drafts);
+        } else if (data.type === 'done') {
+          const terminal = document.getElementById('terminal');
+          const complete = document.createElement('div');
+          complete.className = 'trace-complete';
+          complete.textContent = '━━━ Analysis complete ━━━';
+          terminal.insertBefore(complete, document.getElementById('cursor'));
+          document.getElementById('dot').className = 'dot done';
+        } else if (data.type === 'error') {
+          document.getElementById('errorMsg').classList.add('visible');
+        }
+      }
+    }
+  } catch (e) {
+    document.getElementById('errorMsg').classList.add('visible');
+  }
+  setLoading(false);
+}
+
+function runDemo() {
+  document.getElementById('input').value = DEMO_INPUT;
+  runAgent();
+}
+
+function loadMockData() {
+  document.getElementById('errorMsg').classList.remove('visible');
+  state.startTime = Date.now();
+  state.eligibilityPacket = MOCK_PACKET;
+  state.applicationDrafts = MOCK_DRAFTS;
+  renderCards(MOCK_PACKET, MOCK_DRAFTS);
+  const terminal = document.getElementById('terminal');
+  MOCK_TRACE.forEach(t => {
+    const line = document.createElement('div');
+    line.className = 'trace-line';
+    line.innerHTML = `<span class="ts">[0.0s]</span><span>${t}</span>`;
+    terminal.insertBefore(line, document.getElementById('cursor'));
+  });
+  const complete = document.createElement('div');
+  complete.className = 'trace-complete';
+  complete.textContent = '━━━ Analysis complete (demo data) ━━━';
+  terminal.appendChild(complete);
+  document.getElementById('dot').className = 'dot done';
+  document.getElementById('cursor').className = 'cursor off';
+}
+
+// Client-side mock data for offline fallback
+const MOCK_TRACE = [
+  "Analyzing your situation...",
+  "[Nemotron Nano-9b] Reading and extracting key facts...",
+  "Understood: Single mother of 2 children, recently unemployed in San Jose",
+  "Household of 3, monthly income: $800, location: San Jose, CA",
+  "Checking eligibility across 5 federal programs...",
+  "\u2713 SNAP (CalFresh): qualifies — estimated $766/month",
+  "\u2713 Medi-Cal: qualifies — $0 premium coverage",
+  "\u2713 CHIP / Healthy Kids: children qualify — low-cost coverage",
+  "\u2713 LIHEAP Energy Assistance: qualifies — estimated $300 one-time",
+  "\u2717 WIC: children are ages 4 and 7, requires children under 5",
+  "Found 4 qualifying programs — up to $1,366/month in support",
+  "[Nemotron Super-120b] Synthesizing eligibility results...",
+  "Done. 4 application drafts ready — approximately 72% pre-filled."
+];
+
+const MOCK_PACKET = {
+  summary: "You qualify for 4 programs providing up to $1,366/month in combined support.",
+  total_monthly_estimate: 1366,
+  programs: [
+    { name: "SNAP (CalFresh)", program_id: "snap", estimated_monthly_benefit: 766, benefit_description: "Monthly food assistance loaded onto an EBT card.", apply_url: "https://www.getcalfresh.org", required_documents: ["California ID", "Proof of income", "Proof of residence", "Social Security numbers"], processing_time: "30 days" },
+    { name: "Medi-Cal", program_id: "medi_cal", estimated_monthly_benefit: 300, benefit_description: "Full health insurance with $0 premium.", apply_url: "https://www.coveredca.com/apply/", required_documents: ["Proof of income", "CA residency proof", "SSN"], processing_time: "45 days" },
+    { name: "CHIP / Healthy Kids", program_id: "chip", estimated_monthly_benefit: 0, benefit_description: "Low-cost health coverage for children. $13/month per child.", apply_url: "https://www.coveredca.com/apply/", required_documents: ["Birth certificates", "Proof of income", "CA residency"], processing_time: "30 days" },
+    { name: "LIHEAP Energy Assistance", program_id: "liheap", estimated_monthly_benefit: 300, benefit_description: "One-time payment of $300-$1,000 on your utility bill.", apply_url: "https://www.csd.ca.gov/Pages/LIHEAPHome.aspx", required_documents: ["Utility bill", "Proof of income", "CA ID", "Lease"], processing_time: "2-4 weeks" },
+  ],
+  immediate_next_steps: [
+    "Apply for CalFresh (SNAP) at getcalfresh.org — 10 minutes, expedited 3-day processing available",
+    "Apply for Medi-Cal at coveredca.com — covers you and your children",
+    "Call 211 (free) to find your nearest office in San Jose",
+    "Gather documents: CA ID, pay stubs, utility bill, Social Security cards"
+  ],
+  documents_master_list: ["California ID or Driver's License", "Social Security numbers", "Proof of income (last 30 days)", "Proof of CA residence", "Children's birth certificates", "Most recent utility bill"]
+};
+
+const MOCK_DRAFTS = {
+  snap: { program_id: "snap", program_name: "SNAP (CalFresh)", completion_percentage: 78, application_url: "https://www.getcalfresh.org",
+    special_flags: ["Qualifies for EXPEDITED processing (3 days) due to recent job loss", "Apply online at getcalfresh.org in 10 minutes"],
+    form_fields: { applicant_name: "Maria Garcia", date_of_birth: "01/01/1992", phone_number: "(408) 555-0100", address: "San Jose, CA (full address needed)", household_size: "3", household_members: [{name:"Applicant",age:34,relationship:"Self"},{name:"Child 1",age:4,relationship:"Child"},{name:"Child 2",age:7,relationship:"Child"}], monthly_gross_income: "$800.00", income_sources: ["Gig / contract work"], employment_status: "Recently unemployed", requesting_expedited: "YES", food_purchase_amount: "$240.00 estimated", has_utilities: "YES" }},
+  medi_cal: { program_id: "medi_cal", program_name: "Medi-Cal", completion_percentage: 75, application_url: "https://www.coveredca.com/apply/",
+    special_flags: ["Coverage can start same month if approved"],
+    form_fields: { applicant_name: "Maria Garcia", date_of_birth: "01/01/1992", phone_number: "(408) 555-0100", address: "San Jose, CA (full address needed)", household_size: "3", household_members: [{name:"Applicant",age:34,relationship:"Self"},{name:"Child 1",age:4,relationship:"Child"},{name:"Child 2",age:7,relationship:"Child"}], monthly_gross_income: "$800.00", employment_status: "Recently unemployed", requesting_coverage_for: "Self and all household members", current_insurance: "None" }},
+  chip: { program_id: "chip", program_name: "CHIP / Healthy Kids", completion_percentage: 70, application_url: "https://www.coveredca.com/apply/",
+    special_flags: ["Both children qualify based on income and age"],
+    form_fields: { applicant_name: "Maria Garcia", date_of_birth: "01/01/1992", phone_number: "(408) 555-0100", address: "San Jose, CA (full address needed)", household_size: "3", household_members: [{name:"Applicant",age:34,relationship:"Self"},{name:"Child 1",age:4,relationship:"Child"},{name:"Child 2",age:7,relationship:"Child"}], monthly_gross_income: "$800.00", children_to_enroll: "Child age 4, Child age 7", monthly_premium: "$13/child, $39 family maximum" }},
+  liheap: { program_id: "liheap", program_name: "LIHEAP Energy Assistance", completion_percentage: 68, application_url: "https://www.csd.ca.gov/Pages/LIHEAPHome.aspx",
+    special_flags: ["Bring most recent utility bill to appointment"],
+    form_fields: { applicant_name: "Maria Garcia", date_of_birth: "01/01/1992", phone_number: "(408) 555-0100", address: "San Jose, CA (full address needed)", household_size: "3", household_members: [{name:"Applicant",age:34,relationship:"Self"},{name:"Child 1",age:4,relationship:"Child"},{name:"Child 2",age:7,relationship:"Child"}], monthly_gross_income: "$800.00", utility_company: "PG&E / San Jose area", account_number: "(bring utility bill to appointment)", assistance_type: "Regular benefit" }}
+};
+
+// Keyboard shortcut: Ctrl+Enter to submit
+document.getElementById('input').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runAgent();
+});
+</script>
+</body>
+</html>
